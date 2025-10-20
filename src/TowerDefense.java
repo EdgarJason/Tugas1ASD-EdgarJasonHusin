@@ -88,33 +88,45 @@ public class TowerDefense {
     private static final int UNWALKABLE = -1;
     private static final int WALKABLE = 0;
 
+    private static class SimOutput {
+        int minSteps;
+        String text;
+        SimOutput(int minSteps, String text) { this.minSteps = minSteps; this.text = text; }
+    }
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
-        int blueTeamMinSteps = runSimulation(scanner, "BLUE TEAM ENTERED RED TOWER");
-        System.out.println();
-        int redTeamMinSteps = runSimulation(scanner, "RED TEAM ENTERED BLUE TOWER");
-        System.out.println();
-        
-        if (blueTeamMinSteps == -1 || redTeamMinSteps == -1) return;
+        SimOutput blue = runSimulation(scanner, "BLUE TEAM ENTERED RED TOWER");
+        SimOutput red = runSimulation(scanner, "RED TEAM ENTERED BLUE TOWER");
 
-        if (blueTeamMinSteps < redTeamMinSteps) {
+        if (blue == null || red == null || blue.minSteps == -1 || red.minSteps == -1) {
+            scanner.close();
+            return;
+        }
+
+        System.out.print(blue.text);
+        System.out.println();
+        System.out.print(red.text);
+        System.out.println();
+
+        if (blue.minSteps < red.minSteps) {
             System.out.println("BLUE TOWER TEAM IS WINNER");
-            System.out.println(blueTeamMinSteps + " steps vs " + redTeamMinSteps + " steps");
-        } else if (redTeamMinSteps < blueTeamMinSteps) {
+            System.out.println(blue.minSteps + " steps vs " + red.minSteps + " steps");
+        } else if (red.minSteps < blue.minSteps) {
             System.out.println("RED TOWER TEAM IS WINNER");
-            System.out.println(redTeamMinSteps + " steps vs " + blueTeamMinSteps + " steps");
+            System.out.println(red.minSteps + " steps vs " + blue.minSteps + " steps");
         } else {
             System.out.println("BOTH TEAMS ARE TIED, NO WINNER");
         }
         scanner.close();
     }
 
-    private static int runSimulation(Scanner scanner, String header) {
-        if (!scanner.hasNextLine()) return -1;
+    private static SimOutput runSimulation(Scanner scanner, String header) {
+        if (!scanner.hasNextLine()) return new SimOutput(-1, "");
         int size = Integer.parseInt(scanner.nextLine());
         int[][] labyrinth = new int[size][size];
         boolean[][] walkableFlags = new boolean[size][size];
-        
+
         for (int i = 0; i < size; i++) for (int j = 0; j < size; j++) labyrinth[i][j] = UNWALKABLE;
 
         String[] walkableCoordsStr = scanner.nextLine().split(" ");
@@ -150,7 +162,9 @@ public class TowerDefense {
             resultsQueue.enqueue(new Result(p, steps, resultMap));
         }
 
-        System.out.println(header);
+        StringBuilder sb = new StringBuilder();
+        sb.append(header).append('\n');
+
         PriorityQueue summaryQueue = new PriorityQueue();
         int minSteps = Integer.MAX_VALUE;
 
@@ -158,24 +172,25 @@ public class TowerDefense {
             Result res = resultsQueue.dequeue();
             if (res.steps < minSteps) minSteps = res.steps;
             summaryQueue.enqueue(res);
-            System.out.println(res.participant.name);
-            printMap(res.map, size);
+            sb.append(res.participant.name).append('\n');
+            printMapTo(sb, res.map, size);
         }
-        System.out.println(" ");
+        sb.append(" ").append('\n');
 
         boolean first = true;
         while (!summaryQueue.isEmpty()) {
             Result res = summaryQueue.dequeue();
             if (first) {
-                System.out.println("FASTEST " + res.participant.name + " " + res.steps + " steps");
+                sb.append("FASTEST ").append(res.participant.name).append(' ').append(res.steps).append(" steps").append('\n');
                 first = false;
             } else {
-                System.out.println(res.participant.name + " " + res.steps + " steps");
+                sb.append(res.participant.name).append(' ').append(res.steps).append(" steps").append('\n');
             }
         }
-        return minSteps;
+        if (minSteps == Integer.MAX_VALUE) minSteps = -1;
+        return new SimOutput(minSteps, sb.toString());
     }
-    
+
     private static void findPathRecursive(Coordinate current, Coordinate finish, Participant p, int[][] labyrinth, boolean[][] visited, Stack pathStack) {
         int x = current.x;
         int y = current.y;
@@ -194,10 +209,10 @@ public class TowerDefense {
             else if (move.equals("DOWN")) nextY--;
             else if (move.equals("RIGHT")) nextX++;
             else if (move.equals("LEFT")) nextX--;
-            
+
             if (isValidMove(nextX, nextY, labyrinth, visited)) {
                 findPathRecursive(new Coordinate(nextX, nextY), finish, p, labyrinth, visited, pathStack);
-                
+
                 Coordinate lastVisited = pathStack.peek();
                 if (lastVisited != null && lastVisited.x == finish.x && lastVisited.y == finish.y) {
                     return;
@@ -211,7 +226,7 @@ public class TowerDefense {
         if (x < 0 || x >= size || y < 0 || y >= size) return false;
         return labyrinth[y][x] != UNWALKABLE && !visited[y][x];
     }
-    
+
     private static String[][] generateMap(int size, boolean[][] walkableFlags, Coordinate[] path) {
         String[][] map = new String[size][size];
         int[][] pathOrder = new int[size][size];
@@ -225,13 +240,22 @@ public class TowerDefense {
                 if (pathOrder[i][j] > 0) {
                     map[i][j] = String.format("[%02d]", pathOrder[i][j]);
                 } else if (walkableFlags[i][j]) {
-                    map[i][j] = "[00]";
+                    map[i][j] = "[OO]";
                 } else {
                     map[i][j] = "[XX]";
                 }
             }
         }
         return map;
+    }
+
+    private static void printMapTo(StringBuilder sb, String[][] map, int size) {
+        for (int i = size - 1; i >= 0; i--) {
+            for (int j = 0; j < size; j++) {
+                sb.append(map[i][j]);
+            }
+            sb.append('\n');
+        }
     }
 
     private static void printMap(String[][] map, int size) {
