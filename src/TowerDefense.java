@@ -2,7 +2,7 @@
  * 245150201111047 Edgar Jason Husin
  * 245150201111049 Muhammad Fakhri Aldiansyah
  * 245150219111001 Taqiyuddin Umar
- * 24515020711100 Muhammad Alif Hisyam
+ * 245150207111100 Muhammad Alif Hisyam
  */
 
 import java.util.Scanner;
